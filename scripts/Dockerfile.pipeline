@@ -1,0 +1,10 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+COPY scripts/pipeline-requirements.txt .
+RUN pip install --no-cache-dir -r pipeline-requirements.txt
+
+COPY scripts/pipeline_worker.py scripts/pipeline_worker.py
+
+CMD ["python", "scripts/pipeline_worker.py"]

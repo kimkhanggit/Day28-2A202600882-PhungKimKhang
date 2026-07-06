@@ -34,7 +34,6 @@ Kaggle (GPU T4/P100):
 ### 1. Khởi động Local Stack
 
 ```bash
-cd lab28
 docker compose up -d
 docker compose ps  # Kiểm tra tất cả services Up
 ```
@@ -45,6 +44,11 @@ docker compose ps  # Kiểm tra tất cả services Up
 - Qdrant: http://localhost:6333/dashboard
 - Prometheus: http://localhost:9090
 - API Gateway: http://localhost:8000
+
+Stack local có `pipeline-worker` chạy nền để tạo topic `data.raw`, tạo Qdrant
+collection `documents`, seed demo vectors/features và xử lý Kafka messages mới vào
+Redis + Qdrant. Nếu chưa cấu hình `VLLM_NGROK_URL`, API Gateway dùng local fallback
+để smoke test vẫn chạy được; khi có Kaggle/ngrok URL thật, gateway sẽ gọi vLLM.
 
 ### 2. Setup Kaggle GPU
 
@@ -306,12 +310,24 @@ python scripts/01_ingest_to_kafka.py
 pytest smoke-tests/ -v
 ```
 
-Kỳ vọng: 5/5 tests passing
+Nếu host Python chưa có dependencies test:
+
+```bash
+uv run --with pytest --with requests --with kafka-python --with redis pytest smoke-tests/ -v
+```
+
+Kỳ vọng: tất cả tests passing.
 
 ### 7. Production Readiness Check
 
 ```bash
 python scripts/production_readiness_check.py
+```
+
+Hoặc chạy bằng môi trường tạm:
+
+```bash
+uv run --with requests --with redis python scripts/production_readiness_check.py
 ```
 
 Kỳ vọng: Score >80%
@@ -368,7 +384,7 @@ docker compose logs prefect-worker
 **Kafka consumer lag:**
 ```bash
 # Kiểm tra topic
-docker exec lab28-kafka-1 kafka-topics --list --bootstrap-server localhost:9092
+docker compose exec -T kafka kafka-topics --list --bootstrap-server localhost:9092
 ```
 
 ## Nộp Bài

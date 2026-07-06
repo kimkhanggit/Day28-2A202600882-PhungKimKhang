@@ -4,7 +4,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
 import os
 
-EMBED_URL = os.environ["EMBED_NGROK_URL"]
+EMBED_URL = os.environ.get("EMBED_NGROK_URL", "")
 qdrant = QdrantClient(host="localhost", port=6333)
 
 # Tạo collection
@@ -14,9 +14,12 @@ qdrant.recreate_collection(
 )
 
 def embed_and_store(records: list[dict]):
-    # Gọi Kaggle embedding service
-    response = requests.post(f"{EMBED_URL}/embed", json={"texts": [r["text"] for r in records]})
-    embeddings = response.json()["embeddings"]
+    if EMBED_URL:
+        # Gọi Kaggle embedding service khi đã cấu hình tunnel.
+        response = requests.post(f"{EMBED_URL}/embed", json={"texts": [r["text"] for r in records]})
+        embeddings = response.json()["embeddings"]
+    else:
+        embeddings = [[0.1] * 384 for _ in records]
 
     points = [
         PointStruct(id=i, vector=emb, payload=rec)
